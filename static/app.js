@@ -19,6 +19,7 @@ class StatusWebSocket {
     this.reconnectDelay = 1000;   
     this.maxDelay = 30000;       
     this.pingInterval = null;
+    this.usePolling = false;
     this.connect();
   }
 
@@ -49,11 +50,22 @@ class StatusWebSocket {
       }
     };
 
-    this.ws.onclose = () => {
+    this.ws.onclose = (event) => {
       this._setStatus(false);
       clearInterval(this.pingInterval);
-      setTimeout(() => this.connect(), this.reconnectDelay);
-      this.reconnectDelay = Math.min(this.reconnectDelay * 2, this.maxDelay);
+      
+      // If WebSocket not supported (Vercel), fall back to polling
+      if (event.code === 1008) {
+        console.log('WebSocket not supported, using polling mode');
+        this.usePolling = true;
+        DOM.wsLabel.textContent = 'Polling';
+        return;
+      }
+      
+      if (!this.usePolling) {
+        setTimeout(() => this.connect(), this.reconnectDelay);
+        this.reconnectDelay = Math.min(this.reconnectDelay * 2, this.maxDelay);
+      }
     };
 
     this.ws.onerror = (err) => {
@@ -141,7 +153,6 @@ function renderIncidents(incidents) {
   DOM.incidentCount.textContent = incidents.length;
 
   DOM.incidentsFeed.innerHTML = incidents.map(inc => {
-    const latestUpdate = inc.incident_updates?.[0];
     const status = inc.status || 'investigating';
     const impact = inc.impact || 'none';
     const createdAt = formatTime(inc.created_at);

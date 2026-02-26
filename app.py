@@ -192,14 +192,19 @@ def _components_changed(
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Start the background poller on startup."""
-    task = asyncio.create_task(poll_status_api())
-    logger.info("Background poller started.")
-    yield
-    task.cancel()
-    try:
-        await task
-    except asyncio.CancelledError:
-        pass
+    import os
+    # Only run background task in local development, not on Vercel
+    if os.getenv("VERCEL") != "1":
+        task = asyncio.create_task(poll_status_api())
+        logger.info("Background poller started.")
+        yield
+        task.cancel()
+        try:
+            await task
+        except asyncio.CancelledError:
+            pass
+    else:
+        yield
 
 
 app = FastAPI(
@@ -209,9 +214,37 @@ app = FastAPI(
 )
 
 
+async def fetch_live_status():
+    """Fetch status directly from API (for serverless environments)."""
+    async with httpx.AsyncClient(timeout=httpx.Timeout(10.0)) as client:
+        try:
+            resp = await client.get(f"{BASE_URL}/api/v2/summary.json")
+            resp.raise_for_status()
+            summary = resp.json()
+            
+            resp_inc = await client.get(f"{BASE_URL}/api/v2/incidents.json")
+            resp_inc.raise_for_status()
+            incidents_data = resp_inc.json()
+            
+            return {
+                "type": "full_update",
+                "page_status": summary.get("status", {}),
+                "components": summary.get("components", []),
+                "incidents": incidents_data.get("incidents", []),
+                "last_updated": datetime.now(timezone.utc).isoformat(),
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+            }
+        except Exception as e:
+            logger.error(f"Error fetching live status: {e}")
+            return store.snapshot()
+
+
 @app.get("/api/status")
 async def get_status():
     """Return the full status snapshot."""
+    import os
+    if os.getenv("VERCEL") == "1":
+        return await fetch_live_status()
     return store.snapshot()
 
 
@@ -237,11 +270,14 @@ async def get_components():
 @app.websocket("/ws")
 async def websocket_endpoint(ws: WebSocket):
     """Real-time push: send full snapshot on connect, then deltas."""
+    import os
+    if os.getenv("VERCEL") == "1":
+        await ws.close(code=1008, reason="WebSockets not supported on Vercel")
+        return
+    
     await manager.connect(ws)
     try:
-        # Send current state immediately on connect
         await ws.send_json(store.snapshot())
-        # Keep connection alive — listen for pings / client messages
         while True:
             data = await ws.receive_text()
             # Client can send "ping" to keep alive
