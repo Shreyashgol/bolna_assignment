@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OpenAI Status Monitor — Real-Time Dashboard</title>
+  <meta name="description" content="Real-time monitoring dashboard for OpenAI service status, incidents, and component health." />
+  <link rel="stylesheet" href="/static/style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📡</text></svg>" />
+</head>
+<body>
+
+  <!-- ===== Header ===== -->
+  <header class="header">
+    <div class="container">
+      <div class="header__brand">
+        <div class="header__logo">📡</div>
+        <h1 class="header__title">OpenAI Status Monitor</h1>
+      </div>
+      <div class="header__meta">
+        <div class="header__ws-status" id="ws-indicator">
+          <span class="ws-dot" id="ws-dot"></span>
+          <span id="ws-label">Connecting…</span>
+        </div>
+        <span class="header__updated" id="last-updated">—</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- ===== Overall Status Banner ===== -->
+    <section class="status-banner" id="status-banner">
+      <div class="status-banner__icon" id="status-icon">⏳</div>
+      <div class="status-banner__text">
+        <h2 id="status-title">Loading status…</h2>
+        <p id="status-sub">Connecting to the status API</p>
+      </div>
+    </section>
+
+    <!-- ===== Components Grid ===== -->
+    <h3 class="section-title">
+      <span class="section-title__icon">🧩</span>
+      Components
+      <span class="section-title__count" id="component-count">0</span>
+    </h3>
+    <div class="components-grid" id="components-grid">
+      <!-- Shimmer loading placeholders -->
+      <div class="loading-shimmer"></div>
+      <div class="loading-shimmer"></div>
+      <div class="loading-shimmer"></div>
+      <div class="loading-shimmer"></div>
+      <div class="loading-shimmer"></div>
+      <div class="loading-shimmer"></div>
+    </div>
+
+    <!-- ===== Recent Incidents ===== -->
+    <h3 class="section-title">
+      <span class="section-title__icon">🔔</span>
+      Recent Incidents & Updates
+      <span class="section-title__count" id="incident-count">0</span>
+    </h3>
+    <div class="incidents-feed" id="incidents-feed">
+      <div class="loading-shimmer" style="height:120px"></div>
+      <div class="loading-shimmer" style="height:120px"></div>
+      <div class="loading-shimmer" style="height:120px"></div>
+    </div>
+
+  </main>
+
+  <!-- ===== Footer ===== -->
+  <footer class="footer">
+    <div class="container">
+      Data sourced from <a href="https://status.openai.com" target="_blank" rel="noopener">status.openai.com</a>
+      &nbsp;·&nbsp; Powered by Atlassian Statuspage API &nbsp;·&nbsp; Auto-refreshes via WebSocket
+    </div>
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
